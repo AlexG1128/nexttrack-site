@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NextTrack — the next song, already lined up</title>
+<meta name="description" content="NextTrack listens to the song that's playing and shows the five tracks that will mix in smoothest, by key, tempo and sound. Built for VirtualDJ.">
+<style>
+:root{
+  --bg:#07080b; --bg2:#0d0f14; --card:#12151c; --line:rgba(255,255,255,.08);
+  --ink:#f4f5f7; --soft:#a3a8b4; --mute:#6b7180;
+  --green:#31d158; --blue:#5a9bff; --violet:#b07cff; --amber:#ffd60a;
+  --grad:linear-gradient(120deg,#31d158 0%,#5a9bff 50%,#b07cff 100%);
+  --r:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+.wrap{width:min(1160px,92vw);margin:0 auto}
+h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",sans-serif;letter-spacing:-.02em;line-height:1.08}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ---------- nav ---------- */
+nav{position:fixed;inset:0 0 auto 0;z-index:50;transition:background .4s,border-color .4s,backdrop-filter .4s;border-bottom:1px solid transparent}
+nav.solid{background:rgba(7,8,11,.72);backdrop-filter:saturate(160%) blur(18px);-webkit-backdrop-filter:saturate(160%) blur(18px);border-color:var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em}
+.logo svg{width:28px;height:28px}
+.links{display:flex;gap:30px;font-size:14px;color:var(--soft)}
+.links a{transition:color .25s}.links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;font-weight:600;font-size:15px;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,background .25s}
+.btn.primary{background:var(--ink);color:#000}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(255,255,255,.18)}
+.btn.ghost{border:1px solid var(--line);color:var(--ink)}
+.btn.ghost:hover{background:rgba(255,255,255,.06)}
+.btn.small{padding:9px 18px;font-size:14px}
+@media(max-width:820px){.links{display:none}}
+@media(max-width:520px){nav .btn.small{padding:8px 14px;font-size:13px}.chip{font-size:12px;padding:8px 11px}.hero{padding-top:120px}section{padding:90px 0}}
+
+/* ---------- hero ---------- */
+.hero{position:relative;min-height:100vh;padding:150px 0 90px;display:flex;align-items:center;overflow:hidden}
+.glow{position:absolute;border-radius:50%;filter:blur(110px);opacity:.55;pointer-events:none;animation:float 18s ease-in-out infinite}
+.glow.g1{width:560px;height:560px;background:#1f8f45;top:-160px;left:-120px}
+.glow.g2{width:620px;height:620px;background:#2a4fb8;top:10%;right:-220px;animation-delay:-6s}
+.glow.g3{width:420px;height:420px;background:#6a3cc4;bottom:-200px;left:35%;animation-delay:-12s}
+@keyframes float{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,-30px)}}
+.hero .wrap>*{min-width:0}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:60px;align-items:center}
+.hero h1{font-size:clamp(44px,6.4vw,82px);font-weight:700}
+.hero p.lead{font-size:clamp(17px,1.6vw,20px);color:var(--soft);margin:26px 0 36px;max-width:540px}
+.hero .ctas{display:flex;gap:14px;flex-wrap:wrap}
+.pillrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:38px}
+.pill{font-size:13px;color:var(--soft);border:1px solid var(--line);padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.02)}
+.stage{position:relative;perspective:1400px}
+.device{position:relative;border-radius:16px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.08);transform:rotateY(-10deg) rotateX(4deg);transition:transform .6s cubic-bezier(.2,.8,.2,1);background:#16181d}
+.device .bar{height:30px;display:flex;align-items:center;gap:7px;padding:0 12px;background:#1d2026;border-bottom:1px solid rgba(255,255,255,.05);font-size:12px;color:var(--mute)}
+.device .bar i{width:11px;height:11px;border-radius:50%;display:block}
+.device .bar span{margin-left:auto;margin-right:auto;transform:translateX(-20px)}
+.chip{position:absolute;padding:10px 14px;border-radius:12px;background:rgba(18,21,28,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);font-size:13px;font-weight:600;box-shadow:0 18px 40px rgba(0,0,0,.45);white-space:nowrap;animation:bob 6s ease-in-out infinite}
+.chip b{font-weight:700}
+.chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.chip.c1{top:14%;left:-46px}
+.chip.c2{top:46%;right:-34px;animation-delay:-2s}
+.chip.c3{bottom:9%;left:-28px;animation-delay:-4s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@media(max-width:980px){.hero .wrap{grid-template-columns:1fr}.device{transform:none}.chip.c1{left:8px}.chip.c2{right:8px}.chip.c3{left:8px}}
+
+/* ---------- sections ---------- */
+section{position:relative;padding:130px 0}
+.head{max-width:760px;margin-bottom:64px}
+.head h2{font-size:clamp(34px,4.4vw,56px);margin-top:14px}
+.head p{color:var(--soft);font-size:18px;margin-top:20px}
+.center{text-align:center;margin-left:auto;margin-right:auto}
+
+/* problem */
+.problem{background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%)}
+.timer{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.clock{font:700 clamp(80px,12vw,150px)/1 -apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.clock small{display:block;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);font-weight:600;margin-top:18px}
+.progress{height:6px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:26px}
+.progress div{height:100%;width:0;background:var(--grad);transition:width 1s linear}
+.story p{font-size:19px;color:var(--soft);margin-bottom:18px}
+.story p strong{color:var(--ink);font-weight:600}
+@media(max-width:860px){.timer{grid-template-columns:1fr}}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:30px;min-height:360px;display:flex;flex-direction:column;transition:transform .4s cubic-bezier(.2,.8,.2,1),border-color .4s}
+.step:hover{transform:translateY(-6px);border-color:rgba(255,255,255,.16)}
+.step .n{font-size:13px;font-weight:700;color:var(--mute);letter-spacing:.1em}
+.step h3{font-size:24px;margin:12px 0 10px}
+.step p{color:var(--soft);font-size:15px}
+.viz{margin-top:auto;padding-top:26px;height:130px;display:flex;align-items:flex-end}
+.readout{display:flex;gap:10px;width:100%}
+.readout>div{flex:1;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:14px 12px}
+.readout .k{font-size:11px;color:var(--mute);letter-spacing:.1em;text-transform:uppercase}
+.readout .v{font-size:28px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.bars{display:flex;align-items:flex-end;gap:3px;width:100%;height:100%}
+.bars span{flex:1;border-radius:2px;background:var(--green);transform-origin:bottom;animation:pulse 1.6s ease-in-out infinite}
+.bars span.b{background:var(--blue)}.bars span.v{background:var(--violet)}
+@keyframes pulse{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.72)}}
+.mini{width:100%;display:flex;flex-direction:column;gap:7px}
+.mini div{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border-radius:9px;padding:8px 10px;font-size:13px}
+.mini b{font-size:13px;width:38px}
+.mini span{color:var(--soft);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:900px){.steps{grid-template-columns:1fr}}
+
+/* wheel */
+.wheelwrap{display:grid;grid-template-columns:1fr 1fr;gap:70px;align-items:center}
+.wheel{width:100%;max-width:460px;margin:0 auto;aspect-ratio:1}
+.wheel text{font:600 13px -apple-system,BlinkMacSystemFont,sans-serif;fill:#cfd3db;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
+.wheel path{transition:fill .25s;cursor:pointer}
+.legend{display:flex;flex-direction:column;gap:14px;margin-top:30px}
+.legend div{display:flex;align-items:center;gap:14px;color:var(--soft)}
+.legend i{width:14px;height:14px;border-radius:4px;flex:none}
+@media(max-width:900px){.wheelwrap{grid-template-columns:1fr}}
+
+/* features */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.feat{padding:32px;border-radius:var(--r);background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));border:1px solid var(--line);transition:transform .4s cubic-bezier(.2,.8,.2,1),border-color .4s}
+.feat:hover{transform:translateY(-6px);border-color:rgba(255,255,255,.16)}
+.feat .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;margin-bottom:22px;background:rgba(255,255,255,.05)}
+.feat .ic svg{width:22px;height:22px}
+.feat h3{font-size:20px;margin-bottom:10px}
+.feat p{color:var(--soft);font-size:15px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+
+/* showcase */
+.show{background:var(--bg2)}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:start}
+.shot{border-radius:16px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.shots figcaption{color:var(--soft);font-size:15px;margin-top:18px}
+.shots figcaption b{color:var(--ink)}
+@media(max-width:860px){.shots{grid-template-columns:1fr}}
+
+/* roadmap */
+.road{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.col{border-radius:var(--r);border:1px solid var(--line);padding:30px;background:var(--card)}
+.col h3{font-size:14px;letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+.col h3 i{width:9px;height:9px;border-radius:50%}
+.col ul{list-style:none;margin-top:20px;display:flex;flex-direction:column;gap:14px}
+.col li{color:var(--soft);font-size:15px;padding-left:22px;position:relative}
+.col li:before{content:"";position:absolute;left:0;top:9px;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--mute)}
+.col.now li:before{background:var(--green);border-color:var(--green)}
+@media(max-width:900px){.road{grid-template-columns:1fr}}
+
+/* faq */
+.faq{max-width:820px;margin:0 auto}
+details{border-bottom:1px solid var(--line);padding:24px 0}
+summary{list-style:none;cursor:pointer;font-size:19px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font-size:26px;font-weight:300;color:var(--mute);transition:transform .3s}
+details[open] summary:after{transform:rotate(45deg)}
+details p{color:var(--soft);margin-top:14px;font-size:16px;max-width:700px}
+
+/* cta */
+.cta{text-align:center;overflow:hidden}
+.cta h2{font-size:clamp(38px,5.4vw,70px)}
+.cta p{color:var(--soft);font-size:19px;margin:22px auto 40px;max-width:560px}
+form{display:flex;gap:12px;max-width:520px;margin:0 auto;flex-wrap:wrap;justify-content:center}
+input{flex:1;min-width:240px;padding:15px 20px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;outline:none;transition:border-color .3s,background .3s}
+input:focus{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.07)}
+.thanks{display:none;font-size:18px;color:var(--green);margin-top:10px}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+
+footer{border-top:1px solid var(--line);padding:40px 0;color:var(--mute);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+/* reveal */
+.rv{opacity:0;transform:translateY(34px);transition:opacity 1s cubic-bezier(.2,.8,.2,1),transform 1s cubic-bezier(.2,.8,.2,1)}
+.rv.in{opacity:1;transform:none}
+.d1{transition-delay:.1s}.d2{transition-delay:.2s}.d3{transition-delay:.3s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="wrap">
+    <a href="#top" class="logo">
+      <svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="14.5" stroke="url(#lg)" stroke-width="2"/><circle cx="16" cy="16" r="8" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/><circle cx="16" cy="16" r="2.6" fill="#fff"/><path d="M16 1.5a14.5 14.5 0 0 1 14.5 14.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><defs><linearGradient id="lg" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#31d158"/><stop offset=".5" stop-color="#5a9bff"/><stop offset="1" stop-color="#b07cff"/></linearGradient></defs></svg>
+      NextTrack
+    </a>
+    <div class="links">
+      <a href="#how">How it works</a><a href="#keys">Harmonic mixing</a><a href="#features">Features</a><a href="#roadmap">Roadmap</a><a href="#faq">FAQ</a>
+    </div>
+    <a href="#access" class="btn primary small">Get early access</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
+  <div class="wrap">
+    <div>
+      <div class="eyebrow rv">A plug-in for VirtualDJ</div>
+      <h1 class="rv d1" style="margin-top:18px">The next song,<br><span class="grad">already lined up.</span></h1>
+      <p class="lead rv d2">NextTrack reads the song that's playing and shows you the five tracks that will mix in smoothest, matched by key, tempo and sound. You'll never be caught scrolling with eight bars left.</p>
+      <div class="ctas rv d3">
+        <a href="#access" class="btn primary">Get early access
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a href="#how" class="btn ghost">See how it works</a>
+      </div>
+      <div class="pillrow rv d3">
+        <span class="pill">VirtualDJ 8 · macOS</span><span class="pill">Spotify &amp; SoundCloud streams</span><span class="pill">Local files</span><span class="pill">Runs on your Mac</span>
+      </div>
+    </div>
+    <div class="stage rv d2">
+      <div class="device" id="device">
+        <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>NextTrack</span></div>
+        <img src="assets/window.png" alt="The NextTrack window showing the playing song, its sound profile and five suggested next tracks">
+      </div>
+      <div class="chip c1"><span class="dot" style="background:var(--green)"></span>Same key · <b>−2 BPM</b></div>
+      <div class="chip c2"><span class="dot" style="background:var(--blue)"></span>Energy <b>8/10</b> · vocals</div>
+      <div class="chip c3"><span class="dot" style="background:var(--violet)"></span>Intro <b>16 bars</b></div>
+    </div>
+  </div>
+</header>
+
+<section class="problem">
+  <div class="wrap timer">
+    <div class="rv">
+      <div class="clock" id="clock">0:40<small>left on the track</small></div>
+      <div class="progress"><div id="bar"></div></div>
+    </div>
+    <div class="story">
+      <div class="eyebrow rv">The moment every DJ knows</div>
+      <h2 class="rv d1" style="font-size:clamp(32px,4vw,50px);margin:14px 0 26px">Handed the decks with forty seconds left?</h2>
+      <p class="rv d2">Another DJ passes over the decks late. The song is nearly over and you're scrolling through hundreds of tracks, trying to remember <strong>what's in key</strong>, <strong>what's close in tempo</strong>, and <strong>what will actually sound right</strong>.</p>
+      <p class="rv d3">NextTrack does that thinking for you, as soon as you open it.</p>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="head rv">
+      <div class="eyebrow">How it works</div>
+      <h2>Three steps. <span class="grad">About two seconds.</span></h2>
+      <p>Open NextTrack on the playing deck. That's it.</p>
+    </div>
+    <div class="steps">
+      <div class="step rv">
+        <div class="n">01</div><h3>Reads the deck</h3>
+        <p>It takes the playing song's tempo and key straight from VirtualDJ, live, as you pitch and switch decks.</p>
+        <div class="viz"><div class="readout"><div><div class="k">Tempo</div><div class="v" id="bpm">128</div></div><div><div class="k">Key</div><div class="v">8A</div></div></div></div>
+      </div>
+      <div class="step rv d1">
+        <div class="n">02</div><h3>Hears the sound</h3>
+        <p>On request, it builds a sound profile: kick and hi-hat patterns, vocals, an energy score, and where the intro, breakdowns and outro sit.</p>
+        <div class="viz"><div class="bars" id="bars"></div></div>
+      </div>
+      <div class="step rv d2">
+        <div class="n">03</div><h3>Suggests five</h3>
+        <p>Your library is ranked and the five smoothest mixes appear, each with a match score and a plain-English reason.</p>
+        <div class="viz"><div class="mini">
+          <div><b style="color:var(--green)">90%</b><span>Power Flanger · same key, −2 BPM</span></div>
+          <div><b style="color:var(--green)">85%</b><span>Ecstasy · key −1, +2 BPM</span></div>
+          <div><b style="color:var(--amber)">83%</b><span>El Baile · key +1 lifts energy</span></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="keys" style="background:var(--bg2)">
+  <div class="wrap wheelwrap">
+    <svg class="wheel rv" id="wheel" viewBox="-210 -210 420 420" aria-label="Camelot wheel"></svg>
+    <div>
+      <div class="eyebrow rv">Harmonic mixing, built in</div>
+      <h2 class="rv d1" style="font-size:clamp(32px,4vw,50px);margin:14px 0 22px">Every key, and the ones that <span class="grad">go with it.</span></h2>
+      <p class="rv d2" style="color:var(--soft);font-size:18px">NextTrack uses the Camelot wheel that working DJs rely on. Same key is perfect. One step around the wheel lifts or calms the energy. Two steps is a deliberate boost. Tap a key to see its matches.</p>
+      <div class="legend rv d3">
+        <div><i style="background:var(--green)"></i>Playing key: perfect blend</div>
+        <div><i style="background:var(--blue)"></i>One step or relative key: smooth</div>
+        <div><i style="background:var(--violet)"></i>Two steps up: energy boost</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <div class="head center rv" style="text-align:center">
+      <div class="eyebrow">Features</div>
+      <h2>Made for the booth.</h2>
+    </div>
+    <div class="grid">
+      <div class="feat rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#31d158" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></div><h3>Harmonic matching</h3><p>Every suggestion is checked against the playing key, so mixes stay in tune.</p></div>
+      <div class="feat rv d1"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#5a9bff" stroke-width="1.8"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></div><h3>Tempo aware</h3><p>Close-BPM tracks rise to the top, and half-time or double-time matches count too.</p></div>
+      <div class="feat rv d2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#b07cff" stroke-width="1.8"><path d="M4 18V8M9 18V4M14 18v-7M19 18V9"/></svg></div><h3>Sound profiles on demand</h3><p>Profile one song, a whole playlist, or just what's playing. Nothing runs in the background.</p></div>
+      <div class="feat rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="1.8"><path d="M3 17l5-5 4 3 9-9"/></svg></div><h3>Energy &amp; structure</h3><p>See an energy score, the song's curve, its intro length and its breakdowns at a glance.</p></div>
+      <div class="feat rv d1"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#31d158" stroke-width="1.8"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg></div><h3>Your playlists first</h3><p>One switch limits suggestions to your mix playlist, including your Spotify songs.</p></div>
+      <div class="feat rv d2"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#5a9bff" stroke-width="1.8"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h3>Private by design</h3><p>All analysis happens on your Mac. Your music and your library never leave it.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="show">
+  <div class="wrap">
+    <div class="head rv">
+      <div class="eyebrow">The real thing</div>
+      <h2>A window that stays out of your way.</h2>
+      <p>NextTrack floats beside your decks. Click any suggestion and it's found in your browser instantly.</p>
+    </div>
+    <div class="shots">
+      <figure class="rv"><div class="shot"><img src="assets/window.png" alt="NextTrack with the sound profile panel"></div><figcaption><b>Sound profile.</b> Energy, vocals, drum pattern and the song's energy curve, with intro and breakdowns highlighted.</figcaption></figure>
+      <figure class="rv d2"><div class="shot"><img src="assets/window-mix.png" alt="NextTrack limited to the Mix playlist"></div><figcaption><b>Mix only.</b> Suggestions drawn from just your playlist, with a reason for every pick.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="roadmap">
+  <div class="wrap">
+    <div class="head rv">
+      <div class="eyebrow">Roadmap</div>
+      <h2>Working today. <span class="grad">Smarter every month.</span></h2>
+    </div>
+    <div class="road">
+      <div class="col now rv"><h3><i style="background:var(--green)"></i>Now</h3><ul>
+        <li>Key and tempo matching for your whole library</li><li>On-demand sound profiles: song, playlist or playing track</li><li>Energy curve, intro and breakdown detection</li><li>Vocal detection on your Mac</li><li>Mix-playlist filter, Spotify included</li></ul></div>
+      <div class="col rv d1"><h3><i style="background:var(--blue)"></i>Next</h3><ul>
+        <li>Suggestions that match on sound, not just key</li><li>Energy modes: keep it, build it, cool it down</li><li>Late-handover mode: short-intro picks when time is tight</li></ul></div>
+      <div class="col rv d2"><h3><i style="background:var(--violet)"></i>Later</h3><ul>
+        <li>Stem-level drum and bass analysis</li><li>Rekordbox, Serato and Traktor support</li><li>Set history, so nothing repeats</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" style="background:var(--bg2)">
+  <div class="wrap">
+    <div class="head center rv" style="text-align:center"><div class="eyebrow">FAQ</div><h2>Questions, answered.</h2></div>
+    <div class="faq rv">
+      <details><summary>Which DJ software does it work with?</summary><p>VirtualDJ 8 on macOS today. Support for other DJ software is on the roadmap.</p></details>
+      <details><summary>Does it work with Spotify and SoundCloud?</summary><p>Yes. Streaming songs loaded in VirtualDJ can be analysed and suggested just like your local files.</p></details>
+      <details><summary>Will it change my sound?</summary><p>No. Audio passes straight through untouched. NextTrack only reads the song and never alters it.</p></details>
+      <details><summary>Does it analyse my whole library?</summary><p>Only what you choose. Profile a single song, a playlist, or just the track that's playing. Everything else is still suggested using key and tempo.</p></details>
+      <details><summary>Is my music uploaded anywhere?</summary><p>No. Every analysis runs on your own Mac, and nothing is sent online.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="cta" id="access">
+  <div class="glow g2" style="top:-120px;right:20%;opacity:.35"></div>
+  <div class="wrap" style="position:relative">
+    <h2 class="rv">Be first in the <span class="grad">booth.</span></h2>
+    <p class="rv d1">Early access is opening to a small group of DJs. Leave your email and you'll hear when it's ready.</p>
+    <form class="rv d2" id="form" onsubmit="return join(event)">
+      <input type="email" required placeholder="you@email.com" aria-label="Email">
+      <button class="btn primary" type="submit" style="border:0;cursor:pointer">Request access</button>
+    </form>
+    <div class="thanks" id="thanks">Thanks, you're on the list. 🎧</div>
+    <div class="note">Demo page: the form isn't connected yet, and nothing is sent.</div>
+  </div>
+</section>
+
+<footer><div class="wrap"><span>© 2026 NextTrack</span><span>Built for DJs, on a Mac.</span></div></footer>
+
+<script>
+// nav background after scrolling
+const nav=document.getElementById('nav');
+addEventListener('scroll',()=>nav.classList.toggle('solid',scrollY>30),{passive:true});
+
+// reveal on scroll
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.14});
+document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+
+// hero tilt follows the mouse
+const dev=document.getElementById('device');
+if(matchMedia('(min-width:981px)').matches&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  addEventListener('mousemove',e=>{const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;
+    dev.style.transform=`rotateY(${-10+x*8}deg) rotateX(${4-y*6}deg)`;},{passive:true});
+}
+
+// countdown in the problem section
+const clock=document.getElementById('clock'),bar=document.getElementById('bar');let t=40,timer=null;
+new IntersectionObserver(es=>{if(es[0].isIntersecting&&!timer){timer=setInterval(()=>{t=t>0?t-1:40;
+  clock.firstChild.nodeValue=`0:${String(t).padStart(2,'0')}`;bar.style.width=`${(40-t)/40*100}%`;},1000)}}).observe(clock);
+
+// drifting BPM readout
+const bpm=document.getElementById('bpm');setInterval(()=>{bpm.textContent=(127.8+Math.random()*.5).toFixed(1)},900);
+
+// energy bars: intro (blue), main (green), breakdown (violet)
+const bars=document.getElementById('bars');
+const shape=[.3,.35,.4,.45,.55,.8,.85,.9,.88,.92,.86,.9,.3,.25,.22,.28,.85,.95,.92,.98,.9,.94,.5,.35];
+shape.forEach((h,i)=>{const s=document.createElement('span');s.style.height=h*100+'%';
+  if(i<5||i>21)s.className='b';else if(i>11&&i<16)s.className='v';s.style.animationDelay=(i*.07)+'s';bars.appendChild(s)});
+
+// Camelot wheel
+const svg=document.getElementById('wheel'),NS='http://www.w3.org/2000/svg';
+const maj=['B','F#','C#','G#','D#','A#','F','C','G','D','A','E'],mnr=['G#m','D#m','A#m','Fm','Cm','Gm','Dm','Am','Em','Bm','F#m','C#m'];
+function arc(r0,r1,a0,a1){const p=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];const[x0,y0]=p(r1,a0),[x1,y1]=p(r1,a1),[x2,y2]=p(r0,a1),[x3,y3]=p(r0,a0);
+  return `M${x0},${y0}A${r1},${r1} 0 0 1 ${x1},${y1}L${x2},${y2}A${r0},${r0} 0 0 0 ${x3},${y3}Z`}
+const segs=[];
+for(let ring=0;ring<2;ring++)for(let i=0;i<12;i++){
+  const a0=(i-3.5)*Math.PI/6+.012,a1=(i-2.5)*Math.PI/6-.012,r0=ring?62:132,r1=ring?128:200;
+  const path=document.createElementNS(NS,'path');path.setAttribute('d',arc(r0,r1,a0,a1));
+  const n=i+1,l=ring?'A':'B';path.dataset.n=n;path.dataset.l=l;svg.appendChild(path);segs.push(path);
+  const am=(a0+a1)/2,rm=(r0+r1)/2,tx=document.createElementNS(NS,'text');tx.setAttribute('x',rm*Math.cos(am));tx.setAttribute('y',rm*Math.sin(am)-7);
+  tx.textContent=n+l;svg.appendChild(tx);
+  const t2=document.createElementNS(NS,'text');t2.setAttribute('x',rm*Math.cos(am));t2.setAttribute('y',rm*Math.sin(am)+9);
+  t2.textContent=ring?mnr[i]:maj[i];t2.style.fill='#7d8392';t2.style.fontSize='11px';t2.style.fontWeight='500';svg.appendChild(t2);
+  path.addEventListener('click',()=>{light(n,l);clearInterval(auto)});
+}
+const hub=document.createElementNS(NS,'circle');hub.setAttribute('r',56);hub.setAttribute('fill','#0d0f14');svg.appendChild(hub);
+const hubT=document.createElementNS(NS,'text');hubT.style.fontSize='22px';hubT.style.fontWeight='700';hubT.style.fill='#fff';svg.appendChild(hubT);
+function light(n,l){
+  hubT.textContent=n+l;
+  segs.forEach(s=>{const sn=+s.dataset.n,sl=s.dataset.l,d=((sn-n)%12+12)%12;let c='#1a1d25';
+    if(sl===l&&d===0)c='#31d158';else if((sl===l&&(d===1||d===11))||(sl!==l&&d===0))c='#5a9bff';else if(sl===l&&d===2)c='#b07cff';
+    s.setAttribute('fill',c)});
+}
+let k=8;light(8,'A');const auto=setInterval(()=>{k=k%12+1;light(k,k%2?'A':'B')},2200);
+
+// demo form
+function join(e){e.preventDefault();document.getElementById('form').style.display='none';document.getElementById('thanks').style.display='block';return false}
+</script>
+</body>
+</html>
